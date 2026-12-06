@@ -53,6 +53,7 @@
     "grunt-mocha-test": "^0.12.7",
     "grunt-npm-install": "^0.3.0",
     "grunt-retire": "^0.3.12",
+    "javascript-obfuscator": "^5.11.0",
     "jshint": "2.12.0",
     "mocha": "^2.4.5",
     "nodemon": "^1.19.1",
