@@ -1,38 +1,39 @@
-const ResearchDAO = require("../data/research-dao").ResearchDAO;
-const needle = require("needle");
 const {
     environmentalScripts
 } = require("../../config/config");
 
-function ResearchHandler(db) {
+const STOCK_QUOTE_BASE_URL = "https://finance.yahoo.com/quote/";
+const STOCK_SYMBOL_PATTERN = /^[A-Za-z0-9.^_=-]{1,20}$/;
+
+function ResearchHandler() {
     "use strict";
 
-    const researchDAO = new ResearchDAO(db);
-
     this.displayResearch = (req, res) => {
+        const symbol = req.query.symbol;
 
-        if (req.query.symbol) {
-            const url = req.query.url + req.query.symbol;
-            return needle.get(url, (error, newResponse, body) => {
-                if (!error && newResponse.statusCode === 200) {
-                    res.writeHead(200, {
-                        "Content-Type": "text/html"
-                    });
-                }
-                res.write("<h1>The following is the stock information you requested.</h1>\n\n");
-                res.write("\n\n");
-                if (body) {
-                    res.write(body);
-                }
-                return res.end();
+        if (symbol === undefined || symbol === "") {
+            return res.render("research", {
+                environmentalScripts
             });
         }
 
+        if (
+            typeof symbol !== "string" ||
+            !STOCK_SYMBOL_PATTERN.test(symbol)
+        ) {
+            return res.status(400).send("Invalid stock symbol.");
+        }
+
+        // The destination is fixed and controlled by the application.
+        const stockUrl =
+            STOCK_QUOTE_BASE_URL + encodeURIComponent(symbol) + "/";
+
         return res.render("research", {
-            environmentalScripts
+            environmentalScripts,
+            stockSymbol: symbol,
+            stockUrl
         });
     };
-
 }
 
 module.exports = ResearchHandler;

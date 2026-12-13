@@ -1,0 +1,57 @@
+diff --git a/app/routes/contributions.js b/app/routes/contributions.js
+index 7f68170..b24ea27 100644
+--- a/app/routes/contributions.js
++++ b/app/routes/contributions.js
+@@ -27,24 +27,39 @@ function ContributionsHandler(db) {
+ 
+     this.handleContributionsUpdate = (req, res, next) => {
+ 
+-        /*jslint evil: true */
+-        // Insecure use of eval() to parse inputs
+-        const preTax = eval(req.body.preTax);
+-        const afterTax = eval(req.body.afterTax);
+-        const roth = eval(req.body.roth);
+-
+-        /*
+-        //Fix for A1 -1 SSJS Injection attacks - uses alternate method to eval
+-        const preTax = parseInt(req.body.preTax);
+-        const afterTax = parseInt(req.body.afterTax);
+-        const roth = parseInt(req.body.roth);
+-        */
++        // Safely parse contribution percentages without evaluating code.
++        const parsePercentage = (value) => {
++        if (typeof value !== "string") {
++            return NaN;
++        }
++
++        const normalized = value.trim();
++
++        // Accept ordinary decimal numbers only.
++        if (!/^-?\d+(?:\.\d+)?$/.test(normalized)) {
++            return NaN;
++        }
++
++        return Number(normalized);
++        };
++
++        const preTax = parsePercentage(req.body.preTax);
++        const afterTax = parsePercentage(req.body.afterTax);
++        const roth = parsePercentage(req.body.roth);
++
+         const {
+             userId
+         } = req.session;
+ 
+         //validate contributions
+-        const validations = [isNaN(preTax), isNaN(afterTax), isNaN(roth), preTax < 0, afterTax < 0, roth < 0];
++        const validations = [
++    !Number.isFinite(preTax),
++    !Number.isFinite(afterTax),
++    !Number.isFinite(roth),
++    preTax < 0,
++    afterTax < 0,
++    roth < 0
++];
+         const isInvalid = validations.some(validation => validation);
+         if (isInvalid) {
+             return res.render("contributions", {

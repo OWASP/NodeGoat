@@ -1,4 +1,6 @@
-{% extends "./layout.html" %} {% block title %}Research{% endblock %} {% block content %}
+{% extends "./layout.html" %}
+{% block title %}Research{% endblock %}
+{% block content %}
 
 <div class="row">
     <div class="col-lg-12">
@@ -14,17 +16,42 @@
 
                 <form action="/research" method="get" role="search">
                     <div class="form-group">
-                        <input type="hidden" id="url" name="url" value="https://finance.yahoo.com/quote/"/>
-                        <input type="text" class="form-control" placeholder="Stock Symbol" name="symbol" />
+                        <input
+                            type="text"
+                            class="form-control"
+                            placeholder="Stock Symbol"
+                            name="symbol"
+                        />
                         <p class="help-block">Enter Stock Symbol.</p>
                     </div>
 
-                    <button type="submit" class="btn btn-primary">Submit</button>
+                    <button type="submit" class="btn btn-primary">
+                        Submit
+                    </button>
                 </form>
+
+                {% if stockUrl %}
+                <div class="alert alert-info" style="margin-top: 15px;">
+                    <p>
+                        Stock symbol selected:
+                        <strong>{{ stockSymbol }}</strong>
+                    </p>
+
+                    <a
+                        href="{{ stockUrl }}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="btn btn-primary"
+                    >
+                        Open Quote at Yahoo Finance
+                    </a>
+                </div>
+                {% endif %}
 
             </div>
         </div>
 
     </div>
 </div>
+
 {% endblock %}

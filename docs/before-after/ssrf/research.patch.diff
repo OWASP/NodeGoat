@@ -1,0 +1,120 @@
+--- a/app/routes/research.js
++++ b/app/routes/research.js
+@@ -1,38 +1,39 @@
+-const ResearchDAO = require("../data/research-dao").ResearchDAO;
+-const needle = require("needle");
+ const {
+     environmentalScripts
+ } = require("../../config/config");
+ 
+-function ResearchHandler(db) {
++const STOCK_QUOTE_BASE_URL = "https://finance.yahoo.com/quote/";
++const STOCK_SYMBOL_PATTERN = /^[A-Za-z0-9.^_=-]{1,20}$/;
++
++function ResearchHandler() {
+     "use strict";
+ 
+-    const researchDAO = new ResearchDAO(db);
++    this.displayResearch = (req, res) => {
++        const symbol = req.query.symbol;
+ 
+-    this.displayResearch = (req, res) => {
+-
+-        if (req.query.symbol) {
+-            const url = req.query.url + req.query.symbol;
+-            return needle.get(url, (error, newResponse, body) => {
+-                if (!error && newResponse.statusCode === 200) {
+-                    res.writeHead(200, {
+-                        "Content-Type": "text/html"
+-                    });
+-                }
+-                res.write("<h1>The following is the stock information you requested.</h1>\n\n");
+-                res.write("\n\n");
+-                if (body) {
+-                    res.write(body);
+-                }
+-                return res.end();
++        if (symbol === undefined || symbol === "") {
++            return res.render("research", {
++                environmentalScripts
+             });
+         }
+ 
++        if (
++            typeof symbol !== "string" ||
++            !STOCK_SYMBOL_PATTERN.test(symbol)
++        ) {
++            return res.status(400).send("Invalid stock symbol.");
++        }
++
++        // The destination is fixed and controlled by the application.
++        const stockUrl =
++            STOCK_QUOTE_BASE_URL + encodeURIComponent(symbol) + "/";
++
+         return res.render("research", {
+-            environmentalScripts
++            environmentalScripts,
++            stockSymbol: symbol,
++            stockUrl
+         });
+     };
+-
+ }
+ 
+ module.exports = ResearchHandler;
+--- a/app/views/research.html
++++ b/app/views/research.html
+@@ -1,4 +1,6 @@
+-{% extends "./layout.html" %} {% block title %}Research{% endblock %} {% block content %}
++{% extends "./layout.html" %}
++{% block title %}Research{% endblock %}
++{% block content %}
+ 
+ <div class="row">
+     <div class="col-lg-12">
+@@ -14,17 +16,42 @@
+ 
+                 <form action="/research" method="get" role="search">
+                     <div class="form-group">
+-                        <input type="hidden" id="url" name="url" value="https://finance.yahoo.com/quote/"/>
+-                        <input type="text" class="form-control" placeholder="Stock Symbol" name="symbol" />
++                        <input
++                            type="text"
++                            class="form-control"
++                            placeholder="Stock Symbol"
++                            name="symbol"
++                        />
+                         <p class="help-block">Enter Stock Symbol.</p>
+                     </div>
+ 
+-                    <button type="submit" class="btn btn-primary">Submit</button>
++                    <button type="submit" class="btn btn-primary">
++                        Submit
++                    </button>
+                 </form>
++
++                {% if stockUrl %}
++                <div class="alert alert-info" style="margin-top: 15px;">
++                    <p>
++                        Stock symbol selected:
++                        <strong>{{ stockSymbol }}</strong>
++                    </p>
++
++                    <a
++                        href="{{ stockUrl }}"
++                        target="_blank"
++                        rel="noopener noreferrer"
++                        class="btn btn-primary"
++                    >
++                        Open Quote at Yahoo Finance
++                    </a>
++                </div>
++                {% endif %}
+ 
+             </div>
+         </div>
+ 
+     </div>
+ </div>
++
+ {% endblock %}

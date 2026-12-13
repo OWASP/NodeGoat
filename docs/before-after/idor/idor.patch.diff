@@ -1,0 +1,52 @@
+diff --git a/app/routes/allocations.js b/app/routes/allocations.js
+index 616f717..edaff94 100644
+--- a/app/routes/allocations.js
++++ b/app/routes/allocations.js
+@@ -15,7 +15,7 @@ function AllocationsHandler(db) {
+         */
+         const {
+             userId
+-        } = req.params;
++        } = req.session;
+         const {
+             threshold
+         } = req.query;
+diff --git a/app/routes/index.js b/app/routes/index.js
+index a9e5542..c764ca1 100644
+--- a/app/routes/index.js
++++ b/app/routes/index.js
+@@ -60,7 +60,7 @@ const index = (app, db) => {
+      */
+ 
+     // Allocations Page
+-    app.get("/allocations/:userId", isLoggedIn, allocationsHandler.displayAllocations);
++    app.get("/allocations", isLoggedIn, allocationsHandler.displayAllocations);
+ 
+     // Memos Page
+     app.get("/memos", isLoggedIn, memosHandler.displayMemos);
+diff --git a/app/views/allocations.html b/app/views/allocations.html
+index 3b28d54..07daa66 100644
+--- a/app/views/allocations.html
++++ b/app/views/allocations.html
+@@ -12,7 +12,7 @@
+ 
+             <div class="panel-body">
+ 
+-                <form action="/allocations/{{userId}}" method="get" role="search">
++                <form action="/allocations" method="get" role="search">
+                     <div class="form-group">
+                         <!--Fix for A1 - 2 NoSQL Injection - Provide validation for input.
+                         Adhering to defence in depth, on the front-end mostly for UX.
+diff --git a/app/views/layout.html b/app/views/layout.html
+index 380ba41..4f9991f 100644
+--- a/app/views/layout.html
++++ b/app/views/layout.html
+@@ -53,7 +53,7 @@
+                     </li>
+                     <li><a id="contributions-menu-link" href="/contributions"><i class="fa fa-bar-chart-o"></i> Contributions</a>
+                     </li>
+-                    <li><a id="allocations-menu-link" href="/allocations/{{userId}}"><i class="fa fa-table"></i> Allocations</a>
++                    <li><a id="allocations-menu-link" href="/allocations"><i class="fa fa-table"></i> Allocations</a>
+                     </li>
+                     <li><a id="memos-menu-link" href="/memos"><i class="fa fa-table"></i> Memos</a>
+                     </li>
