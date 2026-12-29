@@ -2,7 +2,9 @@ FROM node:12-alpine
 ENV WORKDIR /usr/src/app/
 WORKDIR $WORKDIR
 COPY package*.json $WORKDIR
-RUN npm install --production --no-cache
+RUN apk add --no-cache --virtual .build-deps python3 make g++ \
+    && npm install --production --no-cache \
+    && apk del .build-deps
 
 FROM node:12-alpine
 ENV USER node
