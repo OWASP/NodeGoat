@@ -1,4 +1,4 @@
-const bcrypt = require("bcrypt-nodejs");
+const bcrypt = require("bcrypt");
 
 /* The UserDAO must be constructed with a connected database object */
 function UserDAO(db) {
@@ -22,11 +22,11 @@ function UserDAO(db) {
             firstName,
             lastName,
             benefitStartDate: this.getRandomFutureDate(),
-            password //received from request param
+            password // received from request param
             /*
             // Fix for A2-1 - Broken Auth
-            // Stores password  in a safer way using one way encryption and salt hashing
-            password: bcrypt.hashSync(password, bcrypt.genSaltSync())
+            // Replace the intentionally vulnerable property above with:
+            // password: bcrypt.hashSync(password, bcrypt.genSaltSync())
             */
         };
 
@@ -61,8 +61,8 @@ function UserDAO(db) {
             return fromDB === fromUser;
             /*
             // Fix for A2-Broken Auth
-            // compares decrypted password stored in this.addUser()
-            return bcrypt.compareSync(fromDB, fromUser);
+            // fromUser is the plaintext password; fromDB is its stored bcrypt hash.
+            return bcrypt.compareSync(fromUser, fromDB);
             */
         };
 
