@@ -39,17 +39,11 @@ jobs:
   sast-semgrep:
     name: SAST (Semgrep + règles maison)
     runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep:latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      - name: Install Semgrep
-        run: python3 -m pip install --upgrade setuptools semgrep==1.99.0
 
       - name: Test custom Semgrep rules
         run: semgrep scan --test semgrep/
@@ -80,15 +74,15 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Install Trivy
-        run: |
-          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin v0.58.1
-
       - name: Run Trivy fs (vulnerabilities)
-        run: trivy fs --format table --severity HIGH,CRITICAL --exit-code 0 .
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/work" -w /work \
+            aquasec/trivy:latest fs --format table --severity HIGH,CRITICAL --exit-code 0 .
 
       - name: Generate CycloneDX SBOM
-        run: trivy fs --format cyclonedx --output sbom-cyclonedx.json .
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/work" -w /work \
+            aquasec/trivy:latest fs --format cyclonedx --output sbom-cyclonedx.json .
 
       - name: Upload SBOM artifact
         if: always()
@@ -104,18 +98,21 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Install Trivy
-        run: |
-          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin v0.58.1
-
       - name: Scan Dockerfile (Trivy config)
-        run: trivy config --severity HIGH,CRITICAL --exit-code 0 .
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/work" -w /work \
+            aquasec/trivy:latest config --severity HIGH,CRITICAL --exit-code 0 .
 
       - name: Build Docker image
         run: docker build -t nodegoat-orvane:${{ github.sha }} .
 
       - name: Scan built image (Trivy image)
-        run: trivy image --format json --output trivy-image-report.json --severity HIGH,CRITICAL --exit-code 0 nodegoat-orvane:${{ github.sha }}
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "${{ github.workspace }}:/work" -w /work \
+            aquasec/trivy:latest image --format json --output trivy-image-report.json \
+            --severity HIGH,CRITICAL --exit-code 0 nodegoat-orvane:${{ github.sha }}
 
       - name: Upload Trivy image report
         if: always()
