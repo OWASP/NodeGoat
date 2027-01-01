@@ -43,6 +43,11 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Install Semgrep
         run: python3 -m pip install --upgrade semgrep==1.99.0
 
@@ -75,22 +80,15 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Install Trivy
+        run: |
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin v0.58.1
+
       - name: Run Trivy fs (vulnerabilities)
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          scan-type: 'fs'
-          scan-ref: '.'
-          format: 'table'
-          severity: 'HIGH,CRITICAL'
-          exit-code: '0' # Mode audit avant passage en bloquant (voir politique de seuils)
+        run: trivy fs --format table --severity HIGH,CRITICAL --exit-code 0 .
 
       - name: Generate CycloneDX SBOM
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          scan-type: 'fs'
-          scan-ref: '.'
-          format: 'cyclonedx'
-          output: 'sbom-cyclonedx.json'
+        run: trivy fs --format cyclonedx --output sbom-cyclonedx.json .
 
       - name: Upload SBOM artifact
         if: always()
@@ -106,25 +104,18 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Install Trivy
+        run: |
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin v0.58.1
+
       - name: Scan Dockerfile (Trivy config)
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          scan-type: 'config'
-          scan-ref: '.'
-          severity: 'HIGH,CRITICAL'
-          exit-code: '0'
+        run: trivy config --severity HIGH,CRITICAL --exit-code 0 .
 
       - name: Build Docker image
         run: docker build -t nodegoat-orvane:${{ github.sha }} .
 
       - name: Scan built image (Trivy image)
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: 'nodegoat-orvane:${{ github.sha }}'
-          format: 'json'
-          output: 'trivy-image-report.json'
-          severity: 'HIGH,CRITICAL'
-          exit-code: '0'
+        run: trivy image --format json --output trivy-image-report.json --severity HIGH,CRITICAL --exit-code 0 nodegoat-orvane:${{ github.sha }}
 
       - name: Upload Trivy image report
         if: always()
