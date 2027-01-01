@@ -1,0 +1,31 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ],
+  "schedule": [
+    "before 9am on monday"
+  ],
+  "timezone": "Europe/Paris",
+  "prConcurrentLimit": 3,
+  "minimumReleaseAge": "3 days",
+  "packageRules": [
+    {
+      "description": "Regrouper les mises à jour npm minor et patch pour limiter le bruit pour les 4 devs",
+      "matchManagers": ["npm"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "npm non-major dependencies",
+      "automerge": false
+    },
+    {
+      "description": "Isoler et labelliser les mises à jour majeures (risque de breaking change sur NodeGoat)",
+      "matchUpdateTypes": ["major"],
+      "labels": ["dependencies", "major-update"]
+    },
+    {
+      "description": "Suivre les mises à jour de l'image Docker de base (Dockerfile / docker-compose)",
+      "matchManagers": ["dockerfile", "docker-compose"],
+      "labels": ["dependencies", "docker"]
+    }
+  ]
+}

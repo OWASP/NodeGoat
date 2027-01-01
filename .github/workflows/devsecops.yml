@@ -1,0 +1,167 @@
+name: DevSecOps Pipeline - Orvane Portail RH
+
+on:
+  push:
+    branches: [ master, main ]
+  pull_request:
+    branches: [ master, main ]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  secrets-gitleaks:
+    name: Secrets (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2.3.7
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+        continue-on-error: true
+        with:
+          args: detect --source=. --report-format=json --report-path=gitleaks-report.json --redact
+
+      - name: Upload Gitleaks report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitleaks-report
+          path: gitleaks-report.json
+
+  sast-semgrep:
+    name: SAST (Semgrep + règles maison)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install Semgrep
+        run: python3 -m pip install --upgrade semgrep==1.99.0
+
+      - name: Test custom Semgrep rules
+        run: semgrep scan --test semgrep/
+
+      - name: Run Semgrep scan
+        run: |
+          semgrep scan \
+            --config p/javascript \
+            --config p/nodejs \
+            --config semgrep/regles-maison.yml \
+            --sarif --output semgrep-report.sarif \
+            --json --output semgrep-report.json \
+            --no-git-ignore || true
+
+      - name: Upload Semgrep reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: semgrep-reports
+          path: |
+            semgrep-report.sarif
+            semgrep-report.json
+
+  sca-trivy:
+    name: SCA & SBOM (Trivy fs)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run Trivy fs (vulnerabilities)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          format: 'table'
+          severity: 'HIGH,CRITICAL'
+          exit-code: '0' # Mode audit avant passage en bloquant (voir politique de seuils)
+
+      - name: Generate CycloneDX SBOM
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          format: 'cyclonedx'
+          output: 'sbom-cyclonedx.json'
+
+      - name: Upload SBOM artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-cyclonedx
+          path: sbom-cyclonedx.json
+
+  container-trivy:
+    name: Container (Trivy config & image)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Scan Dockerfile (Trivy config)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: 'config'
+          scan-ref: '.'
+          severity: 'HIGH,CRITICAL'
+          exit-code: '0'
+
+      - name: Build Docker image
+        run: docker build -t nodegoat-orvane:${{ github.sha }} .
+
+      - name: Scan built image (Trivy image)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: 'nodegoat-orvane:${{ github.sha }}'
+          format: 'json'
+          output: 'trivy-image-report.json'
+          severity: 'HIGH,CRITICAL'
+          exit-code: '0'
+
+      - name: Upload Trivy image report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-image-report
+          path: trivy-image-report.json
+
+  dast-zap:
+    name: DAST (OWASP ZAP Baseline)
+    runs-on: ubuntu-latest
+    needs: container-trivy
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Start NodeGoat locally in runner
+        run: |
+          docker compose up -d --build
+          sleep 15
+
+      - name: Run ZAP Baseline Scan
+        uses: zaproxy/action-baseline@v0.12.0
+        with:
+          target: 'http://localhost:4000'
+          cmd_options: '-r zap-report.html -J zap-report.json -I'
+        continue-on-error: true
+
+      - name: Upload ZAP reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-reports
+          path: |
+            zap-report.html
+            zap-report.json
+
+      - name: Stop containers
+        if: always()
+        run: docker compose down -v

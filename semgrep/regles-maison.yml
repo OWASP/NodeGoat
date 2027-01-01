@@ -1,0 +1,24 @@
+rules:
+  - id: nodegoat-no-eval
+    languages: [javascript]
+    severity: ERROR
+    message: "Éviter eval() : risque d'injection de code (CWE-94 / OWASP A03)."
+    metadata:
+      cwe: "CWE-94"
+      owasp: "A03:2021 - Injection"
+    pattern: eval(...)
+
+  - id: nodegoat-hardcoded-secret
+    languages: [javascript]
+    severity: WARNING
+    message: "Secret ou mot de passe codé en dur détecté. Utiliser process.env."
+    metadata:
+      cwe: "CWE-798"
+    patterns:
+      - pattern-either:
+          - pattern: |
+              { ..., cookieSecret: "$VAL", ... }
+          - pattern: |
+              { ..., cryptoKey: "$VAL", ... }
+          - pattern: |
+              { ..., zapApiKey: "$VAL", ... }

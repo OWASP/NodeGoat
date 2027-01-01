@@ -1,0 +1,3 @@
+# Exceptions Trivy - Orvane Mobilité (Portail RH)
+# Règle : chaque entrée doit indiquer la CVE, la justification métier/technique, le responsable et la date de revue.
+# Aucune exception globale n'est acceptée en production.

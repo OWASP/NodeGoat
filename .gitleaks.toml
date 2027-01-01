@@ -1,0 +1,20 @@
+title = "Gitleaks config - Orvane Portail RH (NodeGoat)"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "2027-01-01 - Exclure les rapports d'audit et artefacts générés pour éviter les auto-détections"
+paths = [
+  '''gitleaks-report\.json''',
+  '''semgrep-report\.json''',
+  '''sbom-cyclonedx\.json''',
+  '''trivy-image-report\.json''',
+  '''zap-report\.(json|html)'''
+]
+
+[[allowlists]]
+description = "2027-01-01 - Clé de test factice dans le jeu de tests unitaires Semgrep"
+paths = [
+  '''semgrep/test-regles\.js'''
+]
