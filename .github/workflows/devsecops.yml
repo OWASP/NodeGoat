@@ -49,7 +49,7 @@ jobs:
           python-version: '3.12'
 
       - name: Install Semgrep
-        run: python3 -m pip install --upgrade semgrep==1.99.0
+        run: python3 -m pip install --upgrade setuptools semgrep==1.99.0
 
       - name: Test custom Semgrep rules
         run: semgrep scan --test semgrep/
@@ -82,7 +82,7 @@ jobs:
 
       - name: Install Trivy
         run: |
-          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin v0.58.1
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin v0.58.1
 
       - name: Run Trivy fs (vulnerabilities)
         run: trivy fs --format table --severity HIGH,CRITICAL --exit-code 0 .
@@ -106,7 +106,7 @@ jobs:
 
       - name: Install Trivy
         run: |
-          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin v0.58.1
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin v0.58.1
 
       - name: Scan Dockerfile (Trivy config)
         run: trivy config --severity HIGH,CRITICAL --exit-code 0 .
